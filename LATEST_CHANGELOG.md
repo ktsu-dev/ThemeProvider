@@ -1,6 +1,6 @@
-## v3.2.3 (patch)
+## v3.2.4 (patch)
 
-Changes since v3.2.2:
+Changes since v3.2.3:
 
-- Read a theme's SemanticMapping once per MapTheme call [patch] (#181) (matt-edmondson)
+- ci: call the shared Update SDKs workflow instead of the inline script (#184) (matt-edmondson)
 
