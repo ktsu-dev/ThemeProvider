@@ -1,6 +1,6 @@
-## v3.2.3-pre.2 (prerelease)
+## v3.2.3 (patch)
 
-Changes since v3.2.3-pre.1:
+Changes since v3.2.2:
 
-- Bump Polyfill from 11.4.5 to 12.0.0 (dependabot[bot])
+- Read a theme's SemanticMapping once per MapTheme call [patch] (#181) (matt-edmondson)
 
