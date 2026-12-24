@@ -1,6 +1,6 @@
-## v3.2.5 (patch)
+## v3.2.6-pre.1 (prerelease)
 
-Changes since v3.2.4:
+Changes since v3.2.5:
 
-- Hit the target lightness between neutral colors of unequal alpha [patch] (Claude)
+- Bump the ktsu group with 9 updates (dependabot[bot])
 
