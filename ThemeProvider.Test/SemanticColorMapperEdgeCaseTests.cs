@@ -2,6 +2,7 @@
 
 namespace ktsu.ThemeProvider.Test;
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using ktsu.Semantics.Color;
@@ -236,6 +237,46 @@ public class SemanticColorMapperEdgeCaseTests
 				palette[new(SemanticMeaning.Primary, priority)].A,
 				1e-9,
 				$"Primary at {priority} lost its source alpha");
+		}
+	}
+
+	/// <summary>
+	/// A neutral ramp whose endpoints differ in alpha still lands every priority on its target
+	/// lightness. Mixing the endpoints premultiplied weighted their lightness by alpha, so a
+	/// translucent end pulled every interior step off target, and a fully transparent one collapsed
+	/// them all to white.
+	/// </summary>
+	/// <param name="darkHex">The dark end of the neutral ramp.</param>
+	/// <param name="lightHex">The light end of the neutral ramp.</param>
+	/// <param name="isDark">Whether the theme is dark.</param>
+	[TestMethod]
+	[DataRow("#00000080", "#ffffff", true)]
+	[DataRow("#00000000", "#ffffff", true)]
+	[DataRow("#000000", "#ffffff00", true)]
+	[DataRow("#00000080", "#ffffff", false)]
+	[DataRow("#00000000", "#ffffff", false)]
+	public void MakeCompletePalette_WithUnequalEndpointAlphas_HitsEachNeutralTargetLightness(string darkHex, string lightHex, bool isDark)
+	{
+		StubTheme theme = new(
+			new Dictionary<SemanticMeaning, Collection<Color>>
+			{
+				[SemanticMeaning.Neutral] = [Color.FromHex(darkHex), Color.FromHex(lightHex)],
+			},
+			isDark);
+
+		IReadOnlyDictionary<SemanticColorRequest, Color> palette = SemanticColorMapper.MakeCompletePalette(theme);
+		Priority[] priorities = Enum.GetValues<Priority>();
+
+		for (int i = 0; i < priorities.Length; i++)
+		{
+			double position = i / (double)(priorities.Length - 1);
+			double expected = isDark ? position : 1.0 - position;
+
+			Assert.AreEqual(
+				expected,
+				palette[new(SemanticMeaning.Neutral, priorities[i])].ToOklab().L,
+				0.01,
+				$"Neutral at {priorities[i]} missed its target lightness");
 		}
 	}
 

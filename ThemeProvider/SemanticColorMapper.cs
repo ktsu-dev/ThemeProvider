@@ -396,8 +396,17 @@ public static class SemanticColorMapper
 		double t = lightnessRange == 0 ? 0.5 : (targetLightness - lower.l) / lightnessRange;
 		t = Math.Max(0.0, Math.Min(t, 1.0));
 
-		// Interpolate in Oklab space
-		Color interpolated = lower.color.MixOklab(upper.color, t);
+		// Interpolate in Oklab space, straight rather than premultiplied. Color.MixOklab weights each
+		// end's L, a and b by its alpha, so with unequal alphas the mix misses targetLightness (and a
+		// fully transparent end contributes no lightness at all). Lerp L/a/b and alpha separately.
+		Oklab lowerOklab = lower.color.ToOklab();
+		Oklab upperOklab = upper.color.ToOklab();
+		Color interpolated = Color.FromOklab(
+			new Oklab(
+				L: Lerp(lowerOklab.L, upperOklab.L, t),
+				A: Lerp(lowerOklab.A, upperOklab.A, t),
+				B: Lerp(lowerOklab.B, upperOklab.B, t)),
+			Lerp(lower.color.A, upper.color.A, t));
 
 		// Clamp RGB values to valid range
 		return Color.FromLinear(
@@ -407,6 +416,8 @@ public static class SemanticColorMapper
 			interpolated.A
 		);
 	}
+
+	private static double Lerp(double from, double to, double t) => from + ((to - from) * t);
 
 	/// <summary>
 	/// Holds the <see cref="ISemanticTheme.SemanticMapping"/> of a theme as it was read once, so the mapping
