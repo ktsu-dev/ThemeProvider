@@ -1,6 +1,6 @@
-## v3.2.5-pre.4 (prerelease)
+## v3.2.5 (patch)
 
-Changes since v3.2.5-pre.3:
+Changes since v3.2.4:
 
-- Bump Polyfill from 12.0.0 to 12.1.0 (dependabot[bot])
+- Hit the target lightness between neutral colors of unequal alpha [patch] (Claude)
 
