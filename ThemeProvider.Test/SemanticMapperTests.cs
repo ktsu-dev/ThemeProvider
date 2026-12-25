@@ -110,4 +110,86 @@ public class SemanticMapperTests
 				$"{info.Name}: neutral ramp is flat across priorities");
 		}
 	}
+
+	/// <summary>
+	/// How far a mapped color's lightness may sit from its target and still count as having hit it.
+	/// </summary>
+	private const double TargetTolerance = 1e-3;
+
+	/// <summary>
+	/// How close to 0 or 1 a linear channel must be for the color to count as clamped to the gamut edge.
+	/// </summary>
+	private const double GamutEdgeTolerance = 1e-6;
+
+	/// <summary>
+	/// <see cref="SemanticColorMapper.GetTargetLightness"/> reports the lightness the mapper actually
+	/// aims for: for every theme, meaning and priority, the mapped color has that lightness unless it
+	/// was clamped at the sRGB gamut edge on the way.
+	/// </summary>
+	[TestMethod]
+	public void GetTargetLightness_MatchesCompletePalette_WhereverTheColorIsInGamut()
+	{
+		foreach (ThemeRegistry.ThemeInfo info in ThemeRegistry.AllThemes)
+		{
+			ISemanticTheme theme = info.CreateInstance();
+			IReadOnlyDictionary<SemanticColorRequest, Color> palette =
+				SemanticColorMapper.MakeCompletePalette(theme);
+
+			foreach (KeyValuePair<SemanticColorRequest, Color> entry in palette)
+			{
+				if (TouchesGamutEdge(entry.Value))
+				{
+					continue;
+				}
+
+				double target = SemanticColorMapper.GetTargetLightness(theme, entry.Key);
+				double actual = entry.Value.ToOklab().L;
+
+				Assert.AreEqual(
+					target,
+					actual,
+					TargetTolerance,
+					$"{info.Name}: {entry.Key.Meaning}/{entry.Key.Priority} targets {target:F4} but maps to {actual:F4}");
+			}
+		}
+	}
+
+	/// <summary>
+	/// Non-neutral meanings aim at 20-82% of the theme's lightness range, so their extremes sit inside it,
+	/// while Neutral spans the whole range.
+	/// </summary>
+	[TestMethod]
+	public void GetTargetLightness_NonNeutralUsesTheMiddleOfTheRange_NeutralUsesAllOfIt()
+	{
+		Themes.Catppuccin.Mocha theme = new();
+		double min = double.MaxValue;
+		double max = double.MinValue;
+		foreach (System.Collections.ObjectModel.Collection<Color> colors in theme.SemanticMapping.Values)
+		{
+			foreach (Color color in colors)
+			{
+				double l = color.ToOklab().L;
+				min = Math.Min(min, l);
+				max = Math.Max(max, l);
+			}
+		}
+
+		double range = max - min;
+
+		Assert.AreEqual(min, SemanticColorMapper.GetTargetLightness(theme, new(SemanticMeaning.Neutral, Priority.VeryLow)), LightnessEpsilon);
+		Assert.AreEqual(max, SemanticColorMapper.GetTargetLightness(theme, new(SemanticMeaning.Neutral, Priority.VeryHigh)), LightnessEpsilon);
+		Assert.AreEqual(min + (range * 0.20), SemanticColorMapper.GetTargetLightness(theme, new(SemanticMeaning.Primary, Priority.VeryLow)), LightnessEpsilon);
+		Assert.AreEqual(min + (range * 0.82), SemanticColorMapper.GetTargetLightness(theme, new(SemanticMeaning.Primary, Priority.VeryHigh)), LightnessEpsilon);
+	}
+
+	[TestMethod]
+	public void GetTargetLightness_NullTheme_Throws() =>
+		Assert.ThrowsExactly<ArgumentNullException>(
+			() => SemanticColorMapper.GetTargetLightness(null!, new(SemanticMeaning.Neutral, Priority.Medium)));
+
+	private static bool TouchesGamutEdge(Color color) =>
+		IsAtEdge(color.R) || IsAtEdge(color.G) || IsAtEdge(color.B);
+
+	private static bool IsAtEdge(double channel) =>
+		channel is <= GamutEdgeTolerance or >= 1.0 - GamutEdgeTolerance;
 }

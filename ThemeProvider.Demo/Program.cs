@@ -417,23 +417,23 @@ internal static class Program
 		{
 			if (completeMapping.TryGetValue(new SemanticColorRequest(currentMeaning, priority), out Color color))
 			{
-				RenderPriorityMappingRow(priority, color, availableColors);
+				RenderPriorityMappingRow(new SemanticColorRequest(currentMeaning, priority), color, availableColors);
 			}
 		}
 
 		ImGui.EndTable();
 	}
 
-	private static void RenderPriorityMappingRow(Priority priority, Color color, Collection<Color> availableColors)
+	private static void RenderPriorityMappingRow(SemanticColorRequest request, Color color, Collection<Color> availableColors)
 	{
 		ImGui.TableNextRow();
 
 		ImGui.TableSetColumnIndex(0);
-		ImGui.TextUnformatted(priority.ToString());
+		ImGui.TextUnformatted(request.Priority.ToString());
 
 		ImGui.TableSetColumnIndex(1);
-		// Calculate what the target lightness would be for this priority
-		float targetLightness = CalculateTargetLightnessForPriority(priority);
+		// Ask the mapper for the lightness it aimed at, so the two columns can't drift apart
+		double targetLightness = SemanticColorMapper.GetTargetLightness(theme, request);
 		ImGui.TextUnformatted($"{targetLightness:F2}");
 
 		ImGui.TableSetColumnIndex(2);
@@ -451,50 +451,6 @@ internal static class Program
 		ImGui.TableSetColumnIndex(4);
 		// Determine if this was interpolated or extrapolated
 		ImGui.TextUnformatted(DetermineMethod(availableColors, color));
-	}
-
-	private static float CalculateTargetLightnessForPriority(Priority priority)
-	{
-		// Calculate the global lightness range
-		double minLightness = double.MaxValue;
-		double maxLightness = double.MinValue;
-
-		foreach (Collection<Color> colors in theme.SemanticMapping.Values)
-		{
-			foreach (Color color in colors)
-			{
-				double l = color.ToOklab().L;
-				if (l < minLightness)
-				{
-					minLightness = l;
-				}
-				if (l > maxLightness)
-				{
-					maxLightness = l;
-				}
-			}
-		}
-
-		// Get all priorities and find the position of the current priority
-		Priority[] allPriorities = Enum.GetValues<Priority>();
-		int priorityIndex = Array.IndexOf(allPriorities, priority);
-
-		if (allPriorities.Length == 1)
-		{
-			return (float)((minLightness + maxLightness) / 2.0);
-		}
-
-		double position = priorityIndex / (double)(allPriorities.Length - 1);
-		double lightnessRange = maxLightness - minLightness;
-
-		if (theme.IsDarkTheme)
-		{
-			return (float)(minLightness + (position * lightnessRange));
-		}
-		else
-		{
-			return (float)(maxLightness - (position * lightnessRange));
-		}
 	}
 
 	// Lightness values are the result of Oklab round-trips, so compare them with a tolerance
