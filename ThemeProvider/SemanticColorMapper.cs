@@ -135,6 +135,27 @@ public static class SemanticColorMapper
 	}
 
 	/// <summary>
+	/// Gets the Oklab lightness that <see cref="MapColors"/> and <see cref="MakeCompletePalette"/> aim for
+	/// when they resolve <paramref name="request"/> against <paramref name="theme"/>.
+	/// Neutral requests spread across the theme's full lightness range; every other meaning uses 20-82% of it.
+	/// The mapped color has this lightness unless reaching it would leave the sRGB gamut.
+	/// </summary>
+	/// <param name="theme">The semantic theme the request would be resolved against</param>
+	/// <param name="request">The semantic meaning and priority to get the target lightness of</param>
+	/// <returns>The target Oklab lightness, between 0 and 1</returns>
+	public static double GetTargetLightness(ISemanticTheme theme, SemanticColorRequest request)
+	{
+		Ensure.NotNull(theme);
+
+		theme = ThemeSnapshot.Of(theme);
+
+		(double globalMinLightness, double globalMaxLightness) = CalculateGlobalLightnessRange(theme);
+
+		return CalculateTargetLightnessForSemantic(
+			request.Priority, request.Meaning, globalMinLightness, globalMaxLightness, theme.IsDarkTheme);
+	}
+
+	/// <summary>
 	/// Calculates the lightness range across all available semantics in the theme.
 	/// This range will be used as the basis for all semantic color mappings.
 	/// </summary>
