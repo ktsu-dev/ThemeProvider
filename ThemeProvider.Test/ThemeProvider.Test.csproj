@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ThemeProvider\ThemeProvider.csproj" />
     <ProjectReference Include="..\ThemeProvider.ImGui\ThemeProvider.ImGui.csproj" />
+    <ProjectReference Include="..\ThemeProvider.Analysis\ThemeProvider.Analysis.csproj" />
   </ItemGroup>
 
   <ItemGroup>

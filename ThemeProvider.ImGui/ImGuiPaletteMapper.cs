@@ -107,6 +107,13 @@ public sealed class ImGuiPaletteMapper : IPaletteMapper<ImGuiCol, Vector4>
 		{ ImGuiCol.BorderShadow, new(SemanticMeaning.Neutral, Priority.Low) },
 	};
 
+	/// <summary>
+	/// Gets the semantic meaning and priority each ImGui color is drawn from. It is the same for every theme.
+	/// Tooling that audits or documents the mapper's output can read this rather than keep its own copy.
+	/// </summary>
+	public static IReadOnlyDictionary<ImGuiCol, SemanticColorRequest> SemanticRequests { get; } =
+		new ReadOnlyDictionary<ImGuiCol, SemanticColorRequest>(ColorMapping);
+
 	// The meanings ColorMapping requests, in the order they first appear, so a missing one is found without
 	// scanning every slot.
 	private static readonly SemanticMeaning[] RequestedMeanings = [.. ColorMapping.Values.Select(request => request.Meaning).Distinct()];
