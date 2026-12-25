@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <None Include="ThemeSnapshot.approved.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ThemeProvider.ImGui\README.md" Link="ImGuiPackageReadme.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
