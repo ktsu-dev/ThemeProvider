@@ -21,14 +21,10 @@ using ktsu.ThemeProvider.ImGui;
 /// </summary>
 internal static class PaletteAnalyzer
 {
-	// The semantic meanings ImGuiPaletteMapper actually consumes. Kept in sync with that mapper by hand;
-	// meanings outside this set are reported as unused, and a missing member is reported as a coverage gap.
-	private static readonly SemanticMeaning[] MapperUsedMeanings =
-	[
-		SemanticMeaning.Neutral,
-		SemanticMeaning.Primary,
-		SemanticMeaning.Alternate,
-	];
+	// The semantic meanings ImGuiPaletteMapper actually consumes, read from the mapper's own table.
+	// Meanings outside this set are reported as unused, and a missing member is reported as a coverage gap.
+	internal static readonly SemanticMeaning[] MapperUsedMeanings =
+		[.. ImGuiPaletteMapper.SemanticRequests.Values.Select(request => request.Meaning).Distinct().OrderBy(meaning => meaning)];
 
 	// Text-over-surface pairs. Body text is drawn on all of these; each must clear WCAG AA.
 	private static readonly (ImGuiCol Fg, ImGuiCol Bg)[] TextPairs =
@@ -69,11 +65,15 @@ internal static class PaletteAnalyzer
 		(ImGuiCol.FrameBgHovered, ImGuiCol.FrameBgActive),
 	];
 
-	// Accent meanings and the priorities the mapper draws from them, used for the fidelity check.
-	private static readonly (SemanticMeaning Meaning, Priority[] Priorities)[] AccentUsage =
+	// Accent meanings and the priorities the mapper draws from them, used for the fidelity check. Read from
+	// the mapper's own table, so a rebalanced mapping is audited at the priorities it really uses.
+	internal static readonly (SemanticMeaning Meaning, Priority[] Priorities)[] AccentUsage =
 	[
-		(SemanticMeaning.Primary, [Priority.MediumLow, Priority.Medium, Priority.High, Priority.VeryHigh]),
-		(SemanticMeaning.Alternate, [Priority.Medium, Priority.High]),
+		.. ImGuiPaletteMapper.SemanticRequests.Values
+			.Where(request => request.Meaning != SemanticMeaning.Neutral)
+			.GroupBy(request => request.Meaning)
+			.OrderBy(group => group.Key)
+			.Select(group => (group.Key, group.Select(request => request.Priority).Distinct().OrderBy(priority => priority).ToArray())),
 	];
 
 	/// <summary>Analyzes one theme and returns its full result.</summary>
