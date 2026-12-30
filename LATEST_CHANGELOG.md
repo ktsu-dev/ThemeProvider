@@ -1,6 +1,6 @@
-## v3.4.0 (minor)
+## v3.4.1-pre.1 (prerelease)
 
-Changes since v3.3.0:
+Changes since v3.4.0:
 
-- Expose the mapper's target lightness and show it in the demo [minor] (Claude)
+- Bump the ktsu group with 3 updates (dependabot[bot])
 
